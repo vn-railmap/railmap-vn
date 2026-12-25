@@ -79,7 +79,8 @@
   const hubLayer = L.layerGroup().addTo(map);
   const minorDotLayer = L.layerGroup().addTo(map);
   const minorLabelLayer = L.layerGroup();
-  const liveTrainsLayer = L.layerGroup().addTo(map);
+  // Ẩn các ô mác tàu khi nhìn toàn cảnh — chỉ tự hiện khi zoom gần (>= 9) giống GPS Pro!
+  const liveTrainsLayer = L.layerGroup();
 
   L.control
     .layers(
@@ -254,10 +255,13 @@
   }
 
   function syncMinorLabelsByZoom() {
-    if (map.getZoom() >= 9) {
+    const isZoomedIn = map.getZoom() >= 9;
+    if (isZoomedIn) {
       if (!map.hasLayer(minorLabelLayer)) minorLabelLayer.addTo(map);
+      if (!map.hasLayer(liveTrainsLayer)) liveTrainsLayer.addTo(map);
     } else {
       if (map.hasLayer(minorLabelLayer)) map.removeLayer(minorLabelLayer);
+      if (map.hasLayer(liveTrainsLayer)) map.removeLayer(liveTrainsLayer);
     }
   }
   map.on("zoomend", syncMinorLabelsByZoom);
