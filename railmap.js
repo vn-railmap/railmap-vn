@@ -74,10 +74,12 @@
 
   cartoLight.addTo(map);
 
+  const LIVE_TRAINS_API = "https://gps-train-pro-3.onrender.com/api/public/railmap-trains";
   const vectorTracksLayer = L.layerGroup().addTo(map);
   const hubLayer = L.layerGroup().addTo(map);
   const minorDotLayer = L.layerGroup().addTo(map);
   const minorLabelLayer = L.layerGroup();
+  const liveTrainsLayer = L.layerGroup().addTo(map);
 
   L.control
     .layers(
@@ -87,6 +89,7 @@
         "Ảnh vệ tinh (Esri)": esriSat,
       },
       {
+        "Tàu đang di chuyển (Live)": liveTrainsLayer,
         "Tuyến ray ĐSVN (Vector)": vectorTracksLayer,
         "Tín hiệu OpenRailwayMap": openRailwayTiles,
         "Ga lớn / đầu mối": hubLayer,
@@ -98,7 +101,86 @@
     .addTo(map);
 
   let allStations = [];
+  let baseStatsLabel = "";
   const stationIndex = new Map();
+  const fullStationCoords = new Map();
+
+  function renderLiveTrains(trains) {
+    liveTrainsLayer.clearLayers();
+    if (!Array.isArray(trains) || !trains.length) return;
+
+    // Gom theo ga để xếp tầng gọn gàng nếu nhiều tàu cùng đi qua 1 ga
+    const byStation = new Map();
+    trains.forEach((tr) => {
+      const stNorm = normStr(tr.station).replace(/^ga\s+/, "").trim();
+      const st = fullStationCoords.get(stNorm);
+      if (!st) return;
+      if (!byStation.has(stNorm)) byStation.set(stNorm, { st, list: [] });
+      byStation.get(stNorm).list.push(tr);
+    });
+
+    byStation.forEach(({ st, list }) => {
+      list.forEach((tr, idx) => {
+        const isUp = tr.dir === "up";
+        const dirSymbol = isUp ? "↑" : "↓";
+        const dirText = isUp ? "Hướng ra Bắc (Nam → Bắc ↑)" : "Hướng vào Nam (Bắc → Nam ↓)";
+        const dirCls = isUp ? "map-dir-up" : "map-dir-down";
+        const typeCls = tr.is_passenger ? "is-passenger" : "is-freight";
+        const timeText = tr.time ? tr.time : "Đang qua ga";
+
+        // Nhích nhẹ vĩ độ khi có nhiều tàu ở cùng 1 ga để không đè lên nhau
+        const latOffset = idx * 0.045;
+        const icon = L.divIcon({
+          className: "",
+          iconSize: null,
+          iconAnchor: [38, 14],
+          html: `
+            <div class="map-train-pill ${typeCls}" title="${escapeHtml(tr.train)} · ${dirText}">
+              <span class="map-train-arrow ${dirCls}">${dirSymbol}</span>
+              <span class="map-train-code">${escapeHtml(tr.train)}</span>
+              ${tr.time ? `<span class="map-train-time">⏱ ${escapeHtml(tr.time)}</span>` : ""}
+            </div>
+          `,
+        });
+
+        const popupHtml = `
+          <div style="min-width:190px;font-family:Segoe UI,Arial,sans-serif;">
+            <div style="font-size:15px;font-weight:900;color:#0f172a;">
+              ${dirSymbol} Mác tàu ${escapeHtml(tr.train)}
+            </div>
+            <div style="font-size:12px;color:#334155;margin-top:4px;">
+              <strong>Vị trí:</strong> Ga ${escapeHtml(st.name)}
+            </div>
+            <div style="font-size:12px;color:#1d4ed8;font-weight:700;margin-top:2px;">
+              ⏱ Qua ga: ${escapeHtml(timeText)}
+            </div>
+            <div style="font-size:11.5px;color:${isUp ? "#15803d" : "#dc2626"};font-weight:700;margin-top:2px;">
+              ${dirText}
+            </div>
+          </div>
+        `;
+
+        L.marker([st.lat + latOffset, st.lon], { icon, zIndexOffset: 600 })
+          .bindPopup(popupHtml)
+          .addTo(liveTrainsLayer);
+      });
+    });
+  }
+
+  async function refreshLiveTrains() {
+    try {
+      const res = await fetch(LIVE_TRAINS_API, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.ok || !Array.isArray(data.trains)) return;
+      renderLiveTrains(data.trains);
+      if (baseStatsLabel) {
+        document.getElementById("statsText").textContent = `${baseStatsLabel} · 🚆 Đang chạy: ${data.trains.length} tàu`;
+      }
+    } catch {
+      // Giữ bản đồ hoạt động bình thường nếu tạm mất kết nối
+    }
+  }
 
   function renderStations(filterLine) {
     hubLayer.clearLayers();
@@ -214,9 +296,18 @@
         lineSelect.appendChild(opt);
       });
 
-      document.getElementById("statsText").textContent = `${allStations.length} nhà ga · ${tracks.length.toLocaleString("vi-VN")} đoạn tuyến ray ĐSVN`;
+      allStations.forEach((st) => {
+        if (st.lat != null && st.lon != null) {
+          fullStationCoords.set(normStr(st.name), st);
+        }
+      });
+
+      baseStatsLabel = `${allStations.length} nhà ga · ${tracks.length.toLocaleString("vi-VN")} đoạn tuyến ray ĐSVN`;
+      document.getElementById("statsText").textContent = baseStatsLabel;
       renderStations("all");
       syncMinorLabelsByZoom();
+      refreshLiveTrains();
+      setInterval(refreshLiveTrains, 30000);
 
       lineSelect.addEventListener("change", () => {
         renderStations(lineSelect.value);
