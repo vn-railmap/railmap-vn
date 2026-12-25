@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RailMap VN — Bản đồ Đường sắt Việt Nam (Open Source)</title>
+  <meta name="description" content="Bản đồ tương tác mạng lưới Đường sắt Việt Nam (ĐSVN) mã nguồn mở với 264 nhà ga, 2.195 đoạn tuyến và lý trình Km chuẩn." />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">🚂</span>
+      <div>
+        <h1>RailMap VN <span class="badge-oss">OPEN SOURCE</span></h1>
+        <p class="subtitle">Bản đồ mạng lưới Đường sắt Việt Nam (ĐSVN) · <span id="statsText">Đang tải dữ liệu...</span></p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="search-box">
+        <input
+          id="stationSearch"
+          type="text"
+          placeholder="Tìm ga (Sài Gòn, Đà Nẵng, Hải Vân, Lào Cai...)"
+          autocomplete="off"
+        />
+        <div id="searchResults" class="search-results hidden"></div>
+      </div>
+
+      <select id="lineFilter" aria-label="Lọc theo tuyến đường sắt">
+        <option value="all">Tất cả các tuyến</option>
+      </select>
+
+      <button id="btnResetView" class="btn-outline" type="button" title="Xem toàn cảnh Việt Nam">
+        🇻🇳 Toàn cảnh
+      </button>
+    </div>
+  </header>
+
+  <div class="quick-hubs" id="quickHubs">
+    <span class="hub-caption">Ga chính:</span>
+    <button type="button" data-hub="Hà Nội">Hà Nội</button>
+    <button type="button" data-hub="Vinh">Vinh</button>
+    <button type="button" data-hub="Đồng Hới">Đồng Hới</button>
+    <button type="button" data-hub="Huế">Huế</button>
+    <button type="button" data-hub="Đà Nẵng">Đà Nẵng</button>
+    <button type="button" data-hub="Diêu Trì">Diêu Trì</button>
+    <button type="button" data-hub="Nha Trang">Nha Trang</button>
+    <button type="button" data-hub="Sóng Thần">Sóng Thần</button>
+    <button type="button" data-hub="Sài Gòn">Sài Gòn</button>
+    <button type="button" data-hub="Lào Cai">Lào Cai</button>
+    <button type="button" data-hub="Hải Phòng">Hải Phòng</button>
+  </div>
+
+  <main class="map-wrap">
+    <div id="map"></div>
+    <div class="legend">
+      <div class="legend-item"><span class="dot dot-hub"></span> Ga đầu mối / ga lớn</div>
+      <div class="legend-item"><span class="dot dot-minor"></span> Ga dọc tuyến (OSM)</div>
+      <div class="legend-item"><span class="dot dot-filled"></span> Ga bổ sung lý trình</div>
+      <div class="legend-item"><span class="line-sample"></span> Tuyến ray ĐSVN</div>
+    </div>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="./railmap.js"></script>
+</body>
+</html>
