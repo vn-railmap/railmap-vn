@@ -74,7 +74,21 @@
 
   cartoLight.addTo(map);
 
-  const LIVE_TRAINS_API = "https://gps-train-pro-3.onrender.com/api/public/railmap-trains";
+  const API_BASE = "https://gps-train-pro-3.onrender.com";
+  const LIVE_TRAINS_API = `${API_BASE}/api/public/railmap-trains`;
+
+  function getDeviceId() {
+    let id = localStorage.getItem("rm_device_id");
+    if (!id) {
+      id = "RMDEV-" + Math.random().toString(36).slice(2, 10).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
+      localStorage.setItem("rm_device_id", id);
+    }
+    return id;
+  }
+
+  let authToken = localStorage.getItem("rm_pro_token") || "";
+  let renewFlowToken = "";
+
   const vectorTracksLayer = L.layerGroup().addTo(map);
   const hubLayer = L.layerGroup().addTo(map);
   const minorDotLayer = L.layerGroup().addTo(map);
@@ -168,15 +182,49 @@
     });
   }
 
+  function updateAuthHeader(mode, user) {
+    const modeBadge = document.getElementById("modeBadge");
+    const btnOpenAuth = document.getElementById("btnOpenAuth");
+    const userChip = document.getElementById("userChip");
+    const userChipName = document.getElementById("userChipName");
+
+    if (mode === "pro" && user) {
+      if (modeBadge) {
+        modeBadge.textContent = "⭐ PRO · TÀU KHÁCH & HÀNG";
+        modeBadge.classList.add("is-pro");
+      }
+      if (btnOpenAuth) btnOpenAuth.classList.add("hidden");
+      if (userChip) userChip.classList.remove("hidden");
+      if (userChipName) userChipName.textContent = `⭐ ${user.username || "PRO"}`;
+    } else {
+      if (modeBadge) {
+        modeBadge.textContent = "FREE · TÀU KHÁCH";
+        modeBadge.classList.remove("is-pro");
+      }
+      if (btnOpenAuth) btnOpenAuth.classList.remove("hidden");
+      if (userChip) userChip.classList.add("hidden");
+    }
+  }
+
   async function refreshLiveTrains() {
     try {
-      const res = await fetch(LIVE_TRAINS_API, { cache: "no-store" });
+      const headers = {};
+      if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+      const url = `${LIVE_TRAINS_API}?device_id=${encodeURIComponent(getDeviceId())}`;
+      const res = await fetch(url, { cache: "no-store", headers });
       if (!res.ok) return;
       const data = await res.json();
       if (!data.ok || !Array.isArray(data.trains)) return;
+      if (data.mode !== "pro" && authToken) {
+        // Phiên hết hạn hoặc bị thu hồi -> tự quay về chế độ FREE
+        authToken = "";
+        localStorage.removeItem("rm_pro_token");
+      }
+      updateAuthHeader(data.mode, data.user);
       renderLiveTrains(data.trains);
       if (baseStatsLabel) {
-        document.getElementById("statsText").textContent = `${baseStatsLabel} · 🚆 Đang chạy: ${data.trains.length} tàu`;
+        const modeTxt = data.mode === "pro" ? "PRO (Khách+Hàng)" : "FREE (Tàu khách)";
+        document.getElementById("statsText").textContent = `${baseStatsLabel} · 🚆 ${data.trains.length} tàu (${modeTxt})`;
       }
     } catch {
       // Giữ bản đồ hoạt động bình thường nếu tạm mất kết nối
@@ -376,5 +424,134 @@
 
   document.getElementById("btnResetView").addEventListener("click", () => {
     map.flyTo([15.9, 106.8], 6, { duration: 0.8 });
+  });
+
+  // ===== Modal Đăng nhập / Đăng ký dùng chung tài khoản GPS Pro =====
+  const authModal = document.getElementById("authModal");
+  const rmTabLogin = document.getElementById("rmTabLogin");
+  const rmTabReg = document.getElementById("rmTabReg");
+  const rmLoginView = document.getElementById("rmLoginView");
+  const rmRegView = document.getElementById("rmRegView");
+  const rmLoginStep1 = document.getElementById("rmLoginStep1");
+  const rmRenewStep = document.getElementById("rmRenewStep");
+  const rmLoginErr = document.getElementById("rmLoginErr");
+  const rmRegErr = document.getElementById("rmRegErr");
+
+  async function postAuth(path, body) {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.json();
+  }
+
+  function openAuthModal() {
+    rmLoginErr.textContent = "";
+    rmRegErr.textContent = "";
+    rmLoginStep1.classList.remove("hidden");
+    rmRenewStep.classList.add("hidden");
+    authModal.classList.remove("hidden");
+  }
+
+  document.getElementById("btnOpenAuth").addEventListener("click", openAuthModal);
+  document.getElementById("btnCloseAuth").addEventListener("click", () => authModal.classList.add("hidden"));
+  authModal.addEventListener("click", (e) => {
+    if (e.target === authModal) authModal.classList.add("hidden");
+  });
+
+  rmTabLogin.addEventListener("click", () => {
+    rmTabLogin.classList.add("active");
+    rmTabReg.classList.remove("active");
+    rmLoginView.classList.remove("hidden");
+    rmRegView.classList.add("hidden");
+    rmLoginErr.textContent = "";
+  });
+  rmTabReg.addEventListener("click", () => {
+    rmTabReg.classList.add("active");
+    rmTabLogin.classList.remove("active");
+    rmRegView.classList.remove("hidden");
+    rmLoginView.classList.add("hidden");
+    rmRegErr.textContent = "";
+  });
+  document.getElementById("rmBtnBackLogin").addEventListener("click", () => {
+    rmLoginStep1.classList.remove("hidden");
+    rmRenewStep.classList.add("hidden");
+    rmLoginErr.textContent = "";
+  });
+
+  async function doRmLogin() {
+    rmLoginErr.textContent = "";
+    const data = await postAuth("/api/auth/fast-login", {
+      identifier: document.getElementById("rmLoginIdent").value,
+      password: document.getElementById("rmLoginPass").value,
+      device_id: getDeviceId(),
+    });
+    if (data.need_renew_key && data.flow_token) {
+      renewFlowToken = data.flow_token;
+      document.getElementById("rmRenewKey").value = "";
+      document.getElementById("rmRenewNote").innerHTML = data.new_device
+        ? "📱 <strong>Phát hiện thiết bị mới!</strong><br/>Nhập mã Key do Quản trị cấp để mở khóa thêm máy này (không đăng xuất máy cũ):"
+        : "⏳ <strong>Tài khoản đã hết hạn Key!</strong><br/>Nhập mã Key mới để gia hạn và mở khóa PRO:";
+      rmLoginStep1.classList.add("hidden");
+      rmRenewStep.classList.remove("hidden");
+      return;
+    }
+    if (!data.ok || !data.auth_token) {
+      rmLoginErr.textContent = data.error || "Đăng nhập thất bại.";
+      return;
+    }
+    authToken = data.auth_token;
+    localStorage.setItem("rm_pro_token", authToken);
+    authModal.classList.add("hidden");
+    refreshLiveTrains();
+  }
+
+  document.getElementById("rmBtnLogin").addEventListener("click", doRmLogin);
+  document.getElementById("rmLoginPass").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") doRmLogin();
+  });
+
+  document.getElementById("rmBtnRenew").addEventListener("click", async () => {
+    rmLoginErr.textContent = "";
+    const data = await postAuth("/api/auth/fast-renew", {
+      flow_token: renewFlowToken,
+      key_code: document.getElementById("rmRenewKey").value,
+      device_id: getDeviceId(),
+    });
+    if (!data.ok || !data.auth_token) {
+      rmLoginErr.textContent = data.error || "Key không hợp lệ.";
+      return;
+    }
+    authToken = data.auth_token;
+    localStorage.setItem("rm_pro_token", authToken);
+    authModal.classList.add("hidden");
+    refreshLiveTrains();
+  });
+
+  document.getElementById("rmBtnReg").addEventListener("click", async () => {
+    rmRegErr.textContent = "";
+    const data = await postAuth("/api/auth/fast-register", {
+      gmail: document.getElementById("rmRegGmail").value,
+      password: document.getElementById("rmRegPass").value,
+      key_code: document.getElementById("rmRegKey").value,
+      username: document.getElementById("rmRegUser").value,
+      device_id: getDeviceId(),
+    });
+    if (!data.ok || !data.auth_token) {
+      rmRegErr.textContent = data.error || "Đăng ký thất bại.";
+      return;
+    }
+    authToken = data.auth_token;
+    localStorage.setItem("rm_pro_token", authToken);
+    authModal.classList.add("hidden");
+    refreshLiveTrains();
+  });
+
+  document.getElementById("btnLogout").addEventListener("click", () => {
+    authToken = "";
+    localStorage.removeItem("rm_pro_token");
+    updateAuthHeader("free", null);
+    refreshLiveTrains();
   });
 })();

@@ -29,10 +29,10 @@ python -m http.server 8080
 - `vietnam_rail_data.json` — Bộ dữ liệu 2.195 đoạn tuyến ray & 264 nhà ga ĐSVN
 - `LICENSE` — Giấy phép mã nguồn mở MIT
 
-## 📜 Nguồn dữ liệu, Lưu ý & Giấy phép
+## 📜 Nguồn dữ liệu & Giấy phép
 - **Hạ tầng bản đồ:** Dữ liệu mở từ © OpenStreetMap contributors, CARTO, Esri, OpenRailwayMap và lý trình đường sắt công khai.
 - **Vị trí đoàn tàu (tham khảo):**
-  - **Tàu khách:** Ước tính từ biểu đồ giờ chạy tàu công khai (ĐSVN) kết hợp mô phỏng tốc độ theo thời gian thực.
-  - **Tàu hàng:** Tổng hợp từ ghi nhận tự nguyện của cộng đồng yêu thích đường sắt (railfan) dọc tuyến kết hợp mô phỏng tốc độ ước tính.
-  - *Bản đồ phục vụ mục đích tham khảo, nghiên cứu và cộng đồng; không phải hệ thống điều độ chính thức và có thể có sai số so với thực tế vận hành.*
+  - **Chế độ Free:** Hiển thị các đoàn tàu khách ước tính theo lịch trình chạy tàu công khai kết hợp mô phỏng tốc độ theo thời gian thực.
+  - **Chế độ Pro (Đăng nhập):** Hiển thị đầy đủ tàu khách và tàu hàng tổng hợp từ cộng đồng yêu đường sắt (railfan) dọc tuyến kết hợp mô phỏng tốc độ ước tính.
+  - *Bản đồ phục vụ mục đích tham khảo, nghiên cứu và cộng đồng yêu thích đường sắt; dữ liệu có thể có sai số nhỏ so với thực tế vận hành.*
 - **Giấy phép:** Mã nguồn dự án phát hành theo giấy phép **MIT License** (tự do sử dụng, chỉnh sửa và đóng góp).

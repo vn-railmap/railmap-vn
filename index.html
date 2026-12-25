@@ -18,8 +18,8 @@
     <div class="brand">
       <span class="brand-icon">🚂</span>
       <div>
-        <h1>RailMap VN <span class="badge-oss">OPEN SOURCE</span></h1>
-        <p class="subtitle">Bản đồ mạng lưới Đường sắt Việt Nam (ĐSVN) · <span id="statsText">Đang tải dữ liệu...</span></p>
+        <h1>RailMap VN <span id="modeBadge" class="badge-oss">FREE · TÀU KHÁCH</span></h1>
+        <p class="subtitle">Bản đồ mạng lưới Đường sắt Việt Nam · <span id="statsText">Đang tải dữ liệu...</span></p>
       </div>
     </div>
 
@@ -41,6 +41,14 @@
       <button id="btnResetView" class="btn-outline" type="button" title="Xem toàn cảnh Việt Nam">
         🇻🇳 Toàn cảnh
       </button>
+
+      <button id="btnOpenAuth" class="btn-pro-login" type="button" title="Đăng nhập tài khoản Pro để xem đầy đủ cả tàu hàng">
+        🔐 Đăng nhập PRO
+      </button>
+      <div id="userChip" class="user-chip hidden">
+        <span id="userChipName"></span>
+        <button id="btnLogout" class="btn-logout-mini" type="button">Đăng xuất</button>
+      </div>
     </div>
   </header>
 
@@ -67,10 +75,56 @@
       <div class="legend-item"><span class="dot dot-filled"></span> Ga bổ sung lý trình</div>
       <div class="legend-item"><span class="line-sample"></span> Tuyến ray ĐSVN</div>
       <div class="legend-note">
-        ℹ️ <strong>Lưu ý:</strong> Dữ liệu tham khảo — tàu khách ước tính theo lịch trình công khai ĐSVN; tàu hàng theo ghi nhận cộng đồng yêu đường sắt (railfan) dọc tuyến kết hợp mô phỏng tốc độ. Không phải hệ thống điều độ chính thức.
+        ℹ️ Dữ liệu tham khảo dành cho cộng đồng yêu đường sắt — tổng hợp từ lịch trình công khai và mô phỏng tốc độ ước tính.
       </div>
     </div>
   </main>
+
+  <!-- Modal Đăng nhập / Đăng ký dùng chung tài khoản GPS Train Pro -->
+  <div id="authModal" class="rm-modal hidden">
+    <div class="rm-modal-card">
+      <button id="btnCloseAuth" class="rm-modal-close" type="button" aria-label="Đóng">✕</button>
+      <div class="rm-modal-title">🚂 Tài khoản RailMap PRO</div>
+      <div class="rm-modal-sub">Dùng chung tài khoản với GPS Train Pro để mở khóa đầy đủ tàu khách & tàu hàng (zoom gần để xem).</div>
+
+      <div class="rm-auth-tabs">
+        <button id="rmTabLogin" class="rm-auth-tab active" type="button">🔐 Đăng nhập</button>
+        <button id="rmTabReg" class="rm-auth-tab" type="button">📝 Đăng ký qua Key</button>
+      </div>
+
+      <div id="rmLoginView">
+        <div id="rmLoginStep1">
+          <label class="rm-label">Gmail hoặc Tên tài khoản</label>
+          <input id="rmLoginIdent" class="rm-input" type="text" placeholder="vd: ten@gmail.com hoặc gps_..." />
+          <label class="rm-label">Mật khẩu</label>
+          <input id="rmLoginPass" class="rm-input" type="password" placeholder="Nhập mật khẩu" />
+          <button id="rmBtnLogin" class="rm-btn primary" type="button">🔓 Đăng nhập ngay</button>
+        </div>
+
+        <div id="rmRenewStep" class="hidden">
+          <div id="rmRenewNote" class="rm-note-box"></div>
+          <input id="rmRenewKey" class="rm-input" type="text" placeholder="GPS3-XXXX-XXXX-XXXX" style="text-transform:uppercase;font-weight:700;text-align:center;" />
+          <button id="rmBtnRenew" class="rm-btn success" type="button">🔑 Xác nhận Key & Mở khóa</button>
+          <button id="rmBtnBackLogin" class="rm-btn outline" type="button" style="margin-top:8px;">← Quay lại</button>
+        </div>
+
+        <div id="rmLoginErr" class="rm-err"></div>
+      </div>
+
+      <div id="rmRegView" class="hidden">
+        <label class="rm-label">Địa chỉ Gmail</label>
+        <input id="rmRegGmail" class="rm-input" type="email" placeholder="tenban@gmail.com" />
+        <label class="rm-label">Mật khẩu (tối thiểu 6 ký tự)</label>
+        <input id="rmRegPass" class="rm-input" type="password" placeholder="Tạo mật khẩu" />
+        <label class="rm-label">Mã Key (do Quản trị cấp)</label>
+        <input id="rmRegKey" class="rm-input" type="text" placeholder="GPS3-XXXX-XXXX-XXXX" style="text-transform:uppercase;font-weight:700;text-align:center;" />
+        <label class="rm-label">Tên tài khoản (tùy chọn)</label>
+        <input id="rmRegUser" class="rm-input" type="text" placeholder="vd: nam2025 (tự thêm gps_)" />
+        <button id="rmBtnReg" class="rm-btn success" type="button">🚀 Đăng ký & Mở PRO ngay</button>
+        <div id="rmRegErr" class="rm-err"></div>
+      </div>
+    </div>
+  </div>
 
   <script
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
