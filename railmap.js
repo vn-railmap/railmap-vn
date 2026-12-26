@@ -302,13 +302,18 @@
     });
   }
 
+  let showAllMinorLabels = false;
   function syncMinorLabelsByZoom() {
-    const isZoomedIn = map.getZoom() >= 9;
-    if (isZoomedIn) {
+    const z = map.getZoom();
+    const shouldShowMinor = showAllMinorLabels || z >= 9;
+    if (shouldShowMinor) {
       if (!map.hasLayer(minorLabelLayer)) minorLabelLayer.addTo(map);
-      if (!map.hasLayer(liveTrainsLayer)) liveTrainsLayer.addTo(map);
     } else {
       if (map.hasLayer(minorLabelLayer)) map.removeLayer(minorLabelLayer);
+    }
+    if (z >= 9) {
+      if (!map.hasLayer(liveTrainsLayer)) liveTrainsLayer.addTo(map);
+    } else {
       if (map.hasLayer(liveTrainsLayer)) map.removeLayer(liveTrainsLayer);
     }
   }
@@ -417,10 +422,27 @@
   });
 
   document.getElementById("quickHubs").addEventListener("click", (e) => {
+    const regBtn = e.target.closest("button[data-region]");
+    if (regBtn) {
+      const r = regBtn.dataset.region;
+      if (r === "sg_dn") map.fitBounds([[10.7, 106.5], [16.15, 109.4]]);
+      if (r === "dn_hn") map.fitBounds([[16.0, 105.4], [21.1, 108.3]]);
+      if (r === "north") map.fitBounds([[20.6, 103.8], [22.6, 107.4]]);
+      return;
+    }
     const btn = e.target.closest("button[data-hub]");
     if (!btn) return;
     focusStation(btn.dataset.hub);
   });
+
+  const btnToggleLabels = document.getElementById("btnToggleLabels");
+  if (btnToggleLabels) {
+    btnToggleLabels.addEventListener("click", () => {
+      showAllMinorLabels = !showAllMinorLabels;
+      btnToggleLabels.textContent = showAllMinorLabels ? "🏷️ Đang hiện tất cả tên ga" : "🏷️ Hiện tất cả tên ga";
+      syncMinorLabelsByZoom();
+    });
+  }
 
   document.getElementById("btnResetView").addEventListener("click", () => {
     map.flyTo([15.9, 106.8], 6, { duration: 0.8 });
